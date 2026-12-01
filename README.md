@@ -1,6 +1,20 @@
-# Loop TUI
+<div align="center">
 
-**Loop and Mattermost in your terminal.** Follow threads, find unread chats, and reply with Vim-style navigation.
+<img src="docs/img/logo.svg" width="96" alt="loop">
+
+# Loop and Mattermost in your terminal.
+
+Follow threads, find unread chats, and reply with Vim-style navigation.
+Runs on Linux, macOS, and OpenBSD.
+
+[![ci](https://github.com/danilrwx/loop-tui/actions/workflows/ci.yml/badge.svg)](https://github.com/danilrwx/loop-tui/actions/workflows/ci.yml)
+[![go](https://img.shields.io/badge/go-1.26-00ADD8?logo=go&logoColor=white)](go.mod)
+[![license](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+[![release](https://img.shields.io/github/v/release/danilrwx/loop-tui?label=release)](https://github.com/danilrwx/loop-tui/releases/latest)
+
+[Install](#install) · [Connect to your server](#connect-to-your-server) · [What you can do](#what-you-can-do) · [Keys and setup](docs/usage.md)
+
+</div>
 
 ## Install
 
