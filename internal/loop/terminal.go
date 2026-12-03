@@ -39,7 +39,7 @@ func Run(opts Options) error {
 	}
 
 	if opts.Login {
-		return launchResource(server)
+		return session.Login(ctx, server, os.Stdin, os.Stderr, launchResource)
 	}
 
 	token, err := session.Token(ctx, server, opts.Server != "")

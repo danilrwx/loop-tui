@@ -57,10 +57,15 @@ func configured() (server, command string) {
 	return server, command
 }
 
-// Server validates an explicit URL, environment URL, or existing SSO host.
+// Server validates an explicit URL, environment URL, the server of the saved
+// browser sign-in, or existing SSO host.
 func Server(raw string) (string, error) {
 	if strings.TrimSpace(raw) == "" {
 		raw = os.Getenv("LOOP_SERVER")
+	}
+
+	if strings.TrimSpace(raw) == "" {
+		raw = readSaved().Server
 	}
 
 	if strings.TrimSpace(raw) == "" {
@@ -77,10 +82,16 @@ func Server(raw string) (string, error) {
 	return address.String(), nil
 }
 
-// Token reuses an existing local SSO command only for its configured server.
+// Token is the environment's token, the session a browser sign-in saved for
+// this server, or what an existing local SSO command prints for its
+// configured server.
 func Token(ctx context.Context, server string, explicit bool) (string, error) {
 	if token := strings.TrimSpace(os.Getenv("LOOP_TOKEN")); token != "" {
 		return token, nil
+	}
+
+	if s := readSaved(); s.Token != "" && s.Server == server {
+		return s.Token, nil
 	}
 
 	configuredServer, command := configured()

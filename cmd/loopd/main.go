@@ -40,7 +40,7 @@ func main() {
 		}
 
 		if token == "" {
-			return fmt.Errorf("set LOOP_TOKEN or configure browser SSO for loopd")
+			return fmt.Errorf("sign in with loop --login, or set LOOP_TOKEN, for loopd")
 		}
 
 		return notify.Run(ctx, server, token)

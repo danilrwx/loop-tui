@@ -97,7 +97,7 @@ type client struct {
 }
 
 var (
-	errUnauthorized = errors.New("the server rejected the access token; restart loop with a valid token")
+	errUnauthorized = errors.New("the server rejected the session; sign in again with loop --login, or set LOOP_TOKEN to a valid token")
 	errNotFound     = errors.New("server returned HTTP 404")
 )
 

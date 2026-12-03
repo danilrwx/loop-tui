@@ -28,7 +28,7 @@ func appVersion() string {
 
 func main() {
 	server := flag.String("server", "", "Loop or Mattermost server URL (defaults to LOOP_SERVER)")
-	login := flag.Bool("login", false, "open the server in your browser")
+	login := flag.Bool("login", false, "sign in through a browser and keep the session on this machine")
 	demo := flag.Bool("demo", false, "try the interface offline with sample chats")
 	installService := flag.String("install-notification-service", "", "install and enable notifications using this absolute loopd path (Linux)")
 	syncService := flag.Bool("sync-notification-service", false, "update an installed notification service without changing its enabled state (Linux)")

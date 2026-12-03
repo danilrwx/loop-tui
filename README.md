@@ -35,7 +35,15 @@ The installer checks the archive’s SHA-256 checksum and installs `loop` (inter
 ~/.local/bin/loop --server https://chat.example.org
 ```
 
-An existing Matterhorn browser SSO configuration is reused automatically for its configured server. Otherwise, enter an access token for that server when prompted. You can set `LOOP_SERVER` and pass the token through `LOOP_TOKEN` for noninteractive startup. Your administrator controls whether personal access tokens are available. [Mattermost token documentation](https://docs.mattermost.com/developers/integrate/reference/personal-access-token)
+On a server with single sign-on, sign in through a browser:
+
+```sh
+~/.local/bin/loop --server https://chat.example.org --login
+```
+
+Loop prints an address. Open it in a browser, on this computer or another, and sign in as usual; then paste the address of the page the browser ends on. The session is kept in a private file on this machine, and `loop` and `loopd` use it from then on. Run `loop --login` again when it expires.
+
+Otherwise, enter an access token for the server when prompted. You can set `LOOP_SERVER` and pass the token through `LOOP_TOKEN` for noninteractive startup. Your administrator controls whether personal access tokens are available. [Mattermost token documentation](https://docs.mattermost.com/developers/integrate/reference/personal-access-token) An existing Matterhorn browser SSO configuration is still reused for its configured server.
 
 ## What you can do
 
