@@ -87,6 +87,10 @@ func (c *conversation) replace(posts []post) {
 }
 
 type app struct {
+	// quitAsked is when Ctrl+C was last pressed: a second one soon after
+	// quits. backOnly is set while the first is taken as a step back.
+	quitAsked                        time.Time
+	backOnly                         bool
 	updateApp                        updater.App
 	pendingUpdate, updateDialog      *tui.UpdateDialog
 	ctx                              context.Context
@@ -1032,12 +1036,32 @@ func (m *app) compose() tea.Cmd {
 	return focus
 }
 
+// quitWindow is how soon a second Ctrl+C has to follow the first to quit.
+const quitWindow = 2 * time.Second
+
+// key takes a key. Ctrl+C once is a step back, as Esc is; twice in a row it
+// quits. A hand that rests on it by habit does not end a client that is meant
+// to stay.
 func (m *app) key(key tea.KeyMsg) tea.Cmd {
-	switch key.String() {
-	case "ctrl+c":
+	if key.String() != "ctrl+c" {
+		m.quitAsked = time.Time{}
+
+		return m.handleKey(key)
+	}
+
+	if time.Since(m.quitAsked) < quitWindow {
 		return tea.Quit
 	}
 
+	m.quitAsked, m.backOnly = time.Now(), true
+	cmd := m.handleKey(tea.KeyMsg{Type: tea.KeyEsc})
+	m.backOnly = false
+	m.status = "Ctrl+C again to quit"
+
+	return cmd
+}
+
+func (m *app) handleKey(key tea.KeyMsg) tea.Cmd {
 	if m.updateDialog != nil {
 		return m.updateKey(key)
 	}
@@ -1238,7 +1262,7 @@ func (m *app) key(key tea.KeyMsg) tea.Cmd {
 				m.ensureChannelCursor()
 			} else if m.active != "" {
 				m.focus = channelPane
-			} else if !putAway() {
+			} else if !putAway() && !m.backOnly {
 				return tea.Quit
 			}
 		}
