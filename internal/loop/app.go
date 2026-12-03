@@ -1147,6 +1147,10 @@ func (m *app) key(key tea.KeyMsg) tea.Cmd {
 		m.beginMessageSearch(name == "ctrl+f")
 		return nil
 	case "q":
+		if putAway() {
+			return nil
+		}
+
 		return tea.Quit
 	case "u":
 		m.showUnreadThreads()
@@ -1234,7 +1238,7 @@ func (m *app) key(key tea.KeyMsg) tea.Cmd {
 				m.ensureChannelCursor()
 			} else if m.active != "" {
 				m.focus = channelPane
-			} else {
+			} else if !putAway() {
 				return tea.Quit
 			}
 		}
