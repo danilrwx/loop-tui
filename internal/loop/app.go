@@ -1342,6 +1342,8 @@ func (m *app) handleKey(key tea.KeyMsg) tea.Cmd {
 	case "v":
 		m.reader, m.readerOffset = view.selectedPost(), 0
 	case "y":
+		m.copyPostText(view.selectedPost())
+	case "Y":
 		m.copyPermalink(view.selectedPost())
 	case "o":
 		return m.openPostResource(view.selectedPost())

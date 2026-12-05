@@ -11,7 +11,7 @@ import (
 // written keeps what was sent to the terminal.
 type written struct{ strings.Builder }
 
-func TestYCopiesTheLinkToThePost(t *testing.T) {
+func TestYCopiesTheTextAndShiftYTheLink(t *testing.T) {
 	t.Setenv("WAYLAND_DISPLAY", "")
 	t.Setenv("DISPLAY", "")
 
@@ -40,13 +40,24 @@ func TestYCopiesTheLinkToThePost(t *testing.T) {
 		t.Errorf("status %q", m.status)
 	}
 
-	// The key, in a channel: it is not taken by anything else.
+	// The keys, in a channel: y is the text, as in Telega, and Y the link.
 	m.timeline.posts = []post{{ID: "xyz", Text: "hello"}}
-	m.active, m.focus, m.status = "channel", channelPane, ""
+	m.active, m.focus = "channel", channelPane
 
-	m.key(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("y")})
+	for key, want := range map[string]string{"y": "Copied message text", "Y": "Copied the link to the post"} {
+		m.status = ""
 
-	if m.status != "Copied the link to the post" {
-		t.Errorf("y: status %q", m.status)
+		m.key(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(key)})
+
+		if m.status != want {
+			t.Errorf("%s: status %q", key, m.status)
+		}
+	}
+
+	// A post that is only a picture has no text to give.
+	m.copyPostText(post{ID: "pic"})
+
+	if m.status != "No text to copy" {
+		t.Errorf("status %q", m.status)
 	}
 }

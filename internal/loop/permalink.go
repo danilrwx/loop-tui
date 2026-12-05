@@ -10,6 +10,36 @@ import (
 	"time"
 )
 
+// copyPostText puts the text of a post on the clipboard, as it was written.
+func (m *app) copyPostText(p post) {
+	if p.ID == "" {
+		return
+	}
+
+	if strings.TrimSpace(p.Text) == "" {
+		m.status = "No text to copy"
+
+		return
+	}
+
+	if err := copyText(m.ctx, m.clipboardOut(), p.Text); err != nil {
+		m.status = "Copy: " + err.Error()
+
+		return
+	}
+
+	m.status = "Copied message text"
+}
+
+// clipboardOut is where the terminal is asked for the clipboard.
+func (m *app) clipboardOut() io.StringWriter {
+	if m.inlineImages != nil {
+		return m.inlineImages
+	}
+
+	return os.Stdout
+}
+
 // copyPermalink puts the address of a post on the clipboard: the one that
 // opens it in any Loop client, whichever team and channel it is in.
 func (m *app) copyPermalink(p post) {
@@ -19,12 +49,7 @@ func (m *app) copyPermalink(p post) {
 
 	link := m.api.baseURL + "/_redirect/pl/" + p.ID
 
-	var out io.StringWriter = os.Stdout
-	if m.inlineImages != nil {
-		out = m.inlineImages
-	}
-
-	if err := copyText(m.ctx, out, link); err != nil {
+	if err := copyText(m.ctx, m.clipboardOut(), link); err != nil {
 		m.status = "Copy: " + err.Error()
 
 		return
