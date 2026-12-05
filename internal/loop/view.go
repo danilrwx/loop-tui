@@ -271,13 +271,13 @@ func (m *app) hints() string {
 	case m.filtering:
 		return "↑↓ choose  Enter open  Esc clear"
 	case m.focus == channelsPane:
-		return "n next  u unread threads  jk move  d DMs  c channels  N alerts  / chats  Ctrl+F messages  S settings"
+		return "F1 keys  n next  u unread threads  jk move  f unread only  N alerts  / chats  Ctrl+F messages  S settings"
 	case m.focus == threadPane:
-		return "n next  u unread threads  m read  jk scroll  Ctrl+U/D page  F expand  ? messages  w/W follow  v read  z react  Z authors  x details  JK posts  h back  m read  D delete  i reply  a attach  V files  o open  O links/files"
+		return "F1 keys  n next  u unread threads  m read  jk scroll  Ctrl+U/D page  F expand  ? messages  w/W follow  v read  z react  Z authors  x details  JK posts  h back  m read  D delete  i reply  a attach  V files  o open  O links/files"
 	case isFeed(m.active):
-		return "n next  u unread threads  jk scroll  Ctrl+U/D page  Enter open  f filter  w/W follow  R refresh  h chats"
+		return "F1 keys  n next  u unread threads  jk scroll  Ctrl+U/D page  Enter open  f filter  w/W follow  R refresh  h chats"
 	default:
-		keys := "n next  u unread threads  jk scroll  Ctrl+U/D page  F expand  ? messages  w/W follow  v read  z react  Z authors  JK posts  t thread  m read  D delete  i write  a attach  V files  o open  O links/files"
+		keys := "F1 keys  n next  u unread threads  jk scroll  Ctrl+U/D page  F expand  ? messages  w/W follow  v read  z react  Z authors  JK posts  t thread  m read  D delete  i write  a attach  V files  o open  O links/files"
 		if m.preferences.HideChatListWhenOpen {
 			keys = "h chats  " + keys
 		}
@@ -744,6 +744,8 @@ func (m *app) dialogPopup() tui.DialogPopup {
 	maxWidth := tui.ListPopupWidth
 
 	switch {
+	case m.help != nil:
+		render = m.renderHelp
 	case m.updateDialog != nil:
 		render = m.updateDialog.Render
 	case m.deleteTarget.ID != "" && !m.deleting:

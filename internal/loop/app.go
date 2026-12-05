@@ -87,6 +87,10 @@ func (c *conversation) replace(posts []post) {
 }
 
 type app struct {
+	// help is the list of keys for where one is, while it is shown, and the
+	// row it is at.
+	help      []string
+	helpIndex int
 	// quitAsked is when Ctrl+C was last pressed: a second one soon after
 	// quits. backOnly is set while the first is taken as a step back.
 	quitAsked                        time.Time
@@ -1062,6 +1066,20 @@ func (m *app) key(key tea.KeyMsg) tea.Cmd {
 }
 
 func (m *app) handleKey(key tea.KeyMsg) tea.Cmd {
+	// The keys, for where one is: before anything else, so that it answers
+	// in every place.
+	if m.help != nil {
+		m.helpKeyPressed(key)
+
+		return nil
+	}
+
+	if key.String() == "f1" {
+		m.help, m.helpIndex = m.helpRows(), 0
+
+		return nil
+	}
+
 	if m.updateDialog != nil {
 		return m.updateKey(key)
 	}
@@ -1250,6 +1268,8 @@ func (m *app) handleKey(key tea.KeyMsg) tea.Cmd {
 			return m.openUnreadThread()
 		case "enter", "l", "right":
 			return m.openChannel()
+		case "f":
+			m.toggleUnreadOnly()
 		case "c":
 			m.preferences.HideReadChannels = !m.preferences.HideReadChannels
 			m.savePreferences()
