@@ -34,6 +34,7 @@ type conversation struct {
 	loading      bool
 	anchored     bool
 	readThrough  int64
+	tracksUnread bool
 }
 
 func (c *conversation) selectedPost() post {
@@ -111,6 +112,7 @@ type app struct {
 	timeline, discussion             conversation
 	sequence                         uint64
 	channelsLoading                  bool
+	channelsRevision                 uint64
 	readRevision                     uint64
 	unreadChoices                    []unreadChoice
 	unreadSelection                  int
@@ -186,9 +188,11 @@ func (m *app) username() string {
 type (
 	tickMsg        time.Time
 	channelsResult struct {
-		revision uint64
-		items    []channel
-		err      error
+		revision     uint64
+		items        []channel
+		err          error
+		rootID       string
+		threadNewest int64
 	}
 )
 
@@ -253,10 +257,11 @@ func (m *app) loadChannels() tea.Cmd {
 
 	m.channelsLoading = true
 	revision := m.readRevision
+	rootID, threadNewest := m.root, m.discussion.newest()
 
 	return func() tea.Msg {
 		items, err := m.api.channels(m.ctx)
-		return channelsResult{items: items, err: err, revision: revision}
+		return channelsResult{items: items, err: err, revision: revision, rootID: rootID, threadNewest: threadNewest}
 	}
 }
 
@@ -412,7 +417,10 @@ func (m *app) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		m.channels = msg.items
+		m.channelsRevision++
+		m.syncOpenReadBoundaries(msg)
 		m.syncDiscussionUnread()
+		m.refreshUnreadChoices()
 
 		if m.chatStatus != nil {
 			m.chatStatus.Publish(chatStatusCounts(m.channels))
@@ -1011,7 +1019,12 @@ func (m *app) openThread(p post, reply bool) tea.Cmd {
 	if m.root != p.ID {
 		m.root, m.threadChannelID = p.ID, p.ChannelID
 
-		m.discussion = conversation{readThrough: m.postThreadSignal(m.conversationChannel(true), p.ID).lastViewed}
+		m.discussion = conversation{}
+		signal := m.postThreadSignal(m.conversationChannel(true), p.ID)
+		m.discussion.tracksUnread = signal.root != ""
+		if signal.unread > 0 {
+			m.discussion.readThrough = signal.lastViewed
+		}
 		if p.CreatedAt != 0 {
 			m.discussion.posts = []post{p}
 		}

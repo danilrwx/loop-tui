@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -124,4 +125,72 @@ func TestChatStatusSidebarRefreshWhileHidden(t *testing.T) {
 
 	m.Update(batch[1]())
 	assertStatus("1 1\n")
+}
+
+func TestSidebarRefreshSyncsReadBoundariesFromAnotherClient(t *testing.T) {
+	var readInWeb atomic.Bool
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			t.Errorf("refresh must not mark anything read: %s %s", r.Method, r.URL.Path)
+		}
+
+		switch r.URL.Path {
+		case "/api/v4/users/me/channels":
+			_, _ = fmt.Fprint(w, `[{"id":"chat","total_msg_count":3}]`)
+		case "/api/v4/users/me/teams/team/channels/members":
+			if readInWeb.Load() {
+				_, _ = fmt.Fprint(w, `[{"channel_id":"chat","msg_count":3,"last_viewed_at":30}]`)
+			} else {
+				_, _ = fmt.Fprint(w, `[{"channel_id":"chat","msg_count":2,"last_viewed_at":20}]`)
+			}
+		case "/api/v4/users/me/teams/team/channels/categories":
+			_, _ = fmt.Fprint(w, `{"categories":[]}`)
+		case "/api/v4/users/me/teams/team/threads":
+			if readInWeb.Load() {
+				_, _ = fmt.Fprint(w, `{"threads":[]}`)
+			} else {
+				_, _ = fmt.Fprint(w, `{"threads":[{"post":{"id":"root","channel_id":"chat"},"unread_replies":1,"last_viewed_at":10}]}`)
+			}
+		default:
+			t.Errorf("unexpected request: %s", r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	api := newClient(server.URL, "fixture")
+	api.teamIDs = []string{"team"}
+	m := newApp(t.Context(), api)
+	m.active, m.root = "chat", "root"
+	m.preferences.ManualRead = true
+	m.timeline.posts = []post{{ID: "message", CreatedAt: 30}}
+	m.discussion.posts = []post{{ID: "reply", CreatedAt: 25}, {ID: "root", CreatedAt: 10}}
+	m.Update(m.loadChannels()())
+
+	if m.timeline.readThrough != 20 || m.discussion.readThrough != 10 {
+		t.Fatal("the open conversations did not use the server's unread boundaries")
+	}
+
+	m.showUnreadThreads()
+	if len(m.unreadChoices) != 1 {
+		t.Fatal("the unread picker should contain the thread before it is read")
+	}
+
+	readInWeb.Store(true)
+	refresh := m.loadChannels()
+	m.discussion.posts = append([]post{{ID: "new-reply", CreatedAt: 35}}, m.discussion.posts...)
+	m.Update(refresh())
+
+	if m.timeline.readThrough != 30 || m.discussion.readThrough != 25 || m.activeChannel().hasUnread() || len(m.unreadChoices) != 0 {
+		t.Fatalf("read states after web refresh: channel=%d thread=%d sidebar=%+v picker=%v",
+			m.timeline.readThrough, m.discussion.readThrough, m.activeChannel(), m.unreadChoices)
+	}
+
+	m.root = "unfollowed"
+	m.discussion = conversation{posts: []post{{ID: "later-reply", CreatedAt: 35}}, readThrough: 15}
+	m.Update(m.loadChannels()())
+	if m.discussion.readThrough != 30 {
+		t.Fatal("a thread without its own unread state should use the channel's read position")
+	}
 }

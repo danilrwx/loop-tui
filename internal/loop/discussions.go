@@ -25,10 +25,11 @@ type followedThread struct {
 }
 
 type discussionsResult struct {
-	revision uint64
-	items    []followedThread
-	more     bool
-	err      error
+	revision         uint64
+	channelsRevision uint64
+	items            []followedThread
+	more             bool
+	err              error
 }
 
 type followThreadResult struct {
@@ -142,7 +143,7 @@ func (m *app) loadDiscussions(firstPage bool) tea.Cmd {
 		m.timeline.loading = true
 	}
 
-	revision := m.readRevision
+	revision, channelsRevision := m.readRevision, m.channelsRevision
 	cachePath := m.discussionCachePath
 
 	var previous []followedThread
@@ -160,7 +161,7 @@ func (m *app) loadDiscussions(firstPage bool) tea.Cmd {
 			saveDiscussionCache(cachePath, items)
 		}
 
-		return discussionsResult{items: items, more: more, err: err, revision: revision}
+		return discussionsResult{items: items, more: more, err: err, revision: revision, channelsRevision: channelsRevision}
 	}
 }
 
@@ -192,7 +193,9 @@ func (m *app) receiveDiscussions(msg discussionsResult) tea.Cmd {
 			m.followed = []followedThread{}
 		}
 
-		if m.active == discussionsID {
+		if msg.channelsRevision != m.channelsRevision {
+			m.syncDiscussionUnread()
+		} else if m.active == discussionsID {
 			m.applyDiscussionFilter()
 		}
 	}

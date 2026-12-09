@@ -15,6 +15,34 @@ type unreadChoice struct {
 	signal  threadSignal
 }
 
+func (m *app) syncOpenReadBoundaries(snapshot channelsResult) {
+	if through := m.activeChannel().LastViewed; through > 0 {
+		m.timeline.readThrough = through
+	}
+
+	if m.root == "" {
+		return
+	}
+
+	ch := m.conversationChannel(true)
+	if ch.ID == "" || isFeed(ch.ID) {
+		return
+	}
+
+	signal := ch.threadSignal(m.root)
+	if signal.root != "" {
+		m.discussion.tracksUnread = true
+		if signal.lastViewed > 0 {
+			m.discussion.readThrough = signal.lastViewed
+		}
+	} else if m.discussion.tracksUnread && m.root == snapshot.rootID {
+		// The unread list omits read threads. Only clear replies loaded before the request.
+		m.discussion.readThrough = max(m.discussion.readThrough, snapshot.threadNewest)
+	} else if !m.discussion.tracksUnread {
+		m.discussion.readThrough = max(m.discussion.readThrough, ch.LastViewed)
+	}
+}
+
 func (m *app) unreadThreadChoices() []unreadChoice {
 	ch := m.conversationChannel(m.focus == threadPane)
 	if m.focus == channelsPane {
@@ -75,6 +103,25 @@ func (m *app) showUnreadThreads() {
 
 	if current := slices.IndexFunc(m.unreadChoices, func(item unreadChoice) bool { return item.signal.root == m.root }); current >= 0 {
 		m.unreadSelection = current
+	}
+}
+
+func (m *app) refreshUnreadChoices() {
+	if len(m.unreadChoices) == 0 {
+		return
+	}
+
+	root := m.unreadChoices[m.unreadSelection].signal.root
+	m.unreadChoices = m.unreadThreadChoices()
+	if len(m.unreadChoices) == 0 {
+		m.unreadSelection = 0
+		return
+	}
+
+	if i := slices.IndexFunc(m.unreadChoices, func(item unreadChoice) bool { return item.signal.root == root }); i >= 0 {
+		m.unreadSelection = i
+	} else {
+		m.unreadSelection = min(m.unreadSelection, len(m.unreadChoices)-1)
 	}
 }
 
