@@ -363,6 +363,8 @@ func (m *app) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.receiveSearchPosts(msg)
 	case searchJumpResult:
 		return m, m.receiveSearchJump(msg)
+	case permalinkResult:
+		return m, m.receivePermalink(msg)
 	case chatSearchTick:
 		if m.filtering && uint64(msg) == m.chatSearchID {
 			query := strings.TrimSpace(m.query.Value())

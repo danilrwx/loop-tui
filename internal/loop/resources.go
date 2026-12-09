@@ -30,7 +30,7 @@ type fileInfo struct {
 }
 
 type resource struct {
-	label, link, fileID, localPath string
+	label, link, fileID, localPath, postID string
 }
 
 type resourceResult struct{ err error }
@@ -96,7 +96,7 @@ func messageResources(p post, server string) []resource {
 			label = address
 		}
 
-		item := resource{label: label, link: address}
+		item := resource{label: label, link: address, postID: permalinkPostID(base, target)}
 		if (target.Scheme == "http" || target.Scheme == "https") && target.Hostname() != "" &&
 			target.User == nil && !seen[item] {
 			seen[item] = true
@@ -228,10 +228,18 @@ func (m *app) openPostResource(p post) tea.Cmd {
 
 	m.showResources(p)
 
+	if len(m.resources) == 1 && m.resources[0].postID != "" {
+		return m.openSelectedResource()
+	}
+
 	return nil
 }
 
 func (m *app) openResource(item resource) tea.Cmd {
+	if item.postID != "" {
+		return m.openPermalink(item.postID)
+	}
+
 	return func() tea.Msg {
 		target := item.link
 		if item.localPath != "" {

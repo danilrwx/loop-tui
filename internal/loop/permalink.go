@@ -1,14 +1,100 @@
 package loop
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"io"
+	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"strings"
 	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
 )
+
+type permalinkResult struct {
+	channelID, rootID, readerID string
+	focus                       focus
+	messageLocation
+}
+
+func permalinkPostID(base, target *url.URL) string {
+	if base == nil || target == nil || (base.Scheme != "https" && base.Scheme != "http") ||
+		target.User != nil || target.Scheme != base.Scheme ||
+		!strings.EqualFold(target.Hostname(), base.Hostname()) || target.Hostname() == "" {
+		return ""
+	}
+
+	port := "443"
+	if base.Scheme == "http" {
+		port = "80"
+	}
+
+	if cmp.Or(base.Port(), port) != cmp.Or(target.Port(), port) {
+		return ""
+	}
+
+	path, ok := strings.CutPrefix(target.Path, strings.TrimRight(base.Path, "/")+"/")
+	if !ok {
+		return ""
+	}
+
+	parts := strings.Split(strings.TrimSuffix(path, "/"), "/")
+	if len(parts) != 3 || parts[0] == "" || parts[1] != "pl" {
+		return ""
+	}
+
+	id := parts[2]
+	for _, c := range id {
+		if !strings.ContainsRune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", c) {
+			return ""
+		}
+	}
+
+	return id
+}
+
+func (m *app) openPermalink(id string) tea.Cmd {
+	origin := permalinkResult{channelID: m.active, rootID: m.root, readerID: m.reader.ID, focus: m.focus}
+
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(m.ctx, 12*time.Second)
+		defer cancel()
+
+		var p post
+
+		result := origin
+
+		result.err = m.api.request(ctx, http.MethodGet, "/posts/"+url.PathEscape(id)+"?include_file_metadata=true", nil, &p)
+		if result.err == nil && p.ID == id && p.ChannelID != "" && p.DeletedAt == 0 {
+			result.messageLocation = m.api.locateMessage(ctx, p, channel{})
+		}
+
+		return result
+	}
+}
+
+func (m *app) receivePermalink(result permalinkResult) tea.Cmd {
+	m.resourceOpening = false
+	if m.status == "Opening…" {
+		m.status = ""
+	}
+
+	if m.active != result.channelID || m.root != result.rootID || m.reader.ID != result.readerID ||
+		m.focus != result.focus || m.composing || len(m.dialogPopup().Lines) > 0 {
+		return nil
+	}
+
+	m.status = result.openError()
+	if m.status != "" {
+		return nil
+	}
+
+	return m.openMessageLocation(result.messageLocation)
+}
 
 // copyPostText puts the text of a post on the clipboard, as it was written.
 func (m *app) copyPostText(p post) {

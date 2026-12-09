@@ -123,19 +123,23 @@ func (m *app) resourceKey(key tea.KeyMsg) tea.Cmd {
 		}
 	case "open":
 		if !m.resourceOpening && len(m.resources) > 0 {
-			item := m.resources[m.resourceIndex]
-			if m.resourceMode == "" {
-				m.resources = nil
-			}
-
-			m.resourceOpening = true
-			m.status = "Opening…"
-
-			return m.openResource(item)
+			return m.openSelectedResource()
 		}
 	}
 
 	return nil
+}
+
+func (m *app) openSelectedResource() tea.Cmd {
+	item := m.resources[m.resourceIndex]
+	if m.resourceMode == "" {
+		m.resources = nil
+	}
+
+	m.resourceOpening = true
+	m.status = "Opening…"
+
+	return m.openResource(item)
 }
 
 func (c *client) uploadAttachment(ctx context.Context, channelID, path string) (string, error) {

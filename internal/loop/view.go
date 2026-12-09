@@ -801,9 +801,14 @@ func (m *app) renderResources(width, height int, row func(string, bool, bool, bo
 	choices := make([]string, len(m.resources))
 	for i, item := range m.resources {
 		kind, label := "Link", item.label
-		if item.fileID != "" || item.localPath != "" {
+		switch {
+		case item.fileID != "" || item.localPath != "":
 			kind = "File"
-		} else if item.link != "" && label != item.link {
+		case item.postID != "":
+			kind = "Message"
+		}
+
+		if item.link != "" && label != item.link {
 			label += "  ·  " + item.link
 		}
 

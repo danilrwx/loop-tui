@@ -19,6 +19,7 @@ type displaySpan struct {
 	image        *tui.InlineImage
 	bold, italic bool
 	ownMention   bool
+	internalLink bool
 }
 
 type messageFormatting struct {
@@ -129,20 +130,22 @@ func displaySpans(body string, allowed map[string]bool, server string) []display
 			continue
 		}
 
-		resolved := address.String()
-		if local && base != nil {
-			resolved = base.ResolveReference(address).String()
-		}
-
-		if !allowed[resolved] {
-			continue
-		}
-
 		if label == "" || label == target {
 			label = shortLink(address)
 		}
 
-		spans = append(spans, displaySpan{text: body[at:indices[0]]}, displaySpan{text: "↗ " + label, target: resolved})
+		if local && base != nil {
+			address = base.ResolveReference(address)
+		}
+
+		resolved := address.String()
+		if !allowed[resolved] {
+			continue
+		}
+
+		spans = append(spans, displaySpan{text: body[at:indices[0]]}, displaySpan{
+			text: "↗ " + label, target: resolved, internalLink: permalinkPostID(base, address) != "",
+		})
 		at = end
 	}
 
@@ -202,7 +205,7 @@ func renderDisplaySpans(spans []displaySpan, width int, clickable, words bool) [
 				}
 
 				value = style.Bold(span.bold || span.ownMention).Italic(span.italic).Render(value)
-				if clickable && span.target != "" {
+				if clickable && span.target != "" && !span.internalLink {
 					value = ansi.SetHyperlink(span.target) + value + ansi.ResetHyperlink()
 				}
 
