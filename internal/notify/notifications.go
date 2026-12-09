@@ -52,6 +52,8 @@ type reminder struct {
 type reminderView struct {
 	LastViewed int64 `json:"last_viewed_at"`
 	Following  *bool `json:"is_following"`
+
+	threadMissing bool
 }
 
 type reminderCheck struct {
@@ -442,6 +444,15 @@ func (m *daemon) checkReminders(now time.Time) command {
 			unfollowed := state.view.Following != nil && !*state.view.Following
 			check.done = state.view.LastViewed >= item.post.CreatedAt || unfollowed && check.stopOnUnfollow
 			check.err = state.err
+			if !check.done && check.err == nil && state.view.threadMissing {
+				var existing post
+				err := m.api.request(ctx, http.MethodGet, "/posts/"+url.PathEscape(item.post.ID), nil, &existing)
+				if errors.Is(err, errNotFound) {
+					check.done = true
+				} else {
+					check.err = err
+				}
+			}
 		}
 
 		return checks
@@ -452,25 +463,22 @@ func (c *client) reminderViewed(ctx context.Context, item reminder) (reminderVie
 	p := item.post
 	user := url.PathEscape(c.me.ID)
 
-	path := "/channels/" + url.PathEscape(p.ChannelID) + "/members/" + user
-	if p.RootID != "" && item.team != "" {
-		path = "/users/" + user + "/teams/" + url.PathEscape(item.team) + "/threads/" + url.PathEscape(p.RootID)
-	}
-
 	var state reminderView
-
-	err := c.request(ctx, http.MethodGet, path, nil, &state)
-	if errors.Is(err, errNotFound) && p.RootID != "" {
-		var existing post
-		if postErr := c.request(ctx, http.MethodGet, "/posts/"+url.PathEscape(p.ID), nil, &existing); errors.Is(postErr, errNotFound) {
-			return reminderView{LastViewed: p.CreatedAt}, nil
-		} else if postErr != nil {
-			return reminderView{}, postErr
+	if p.RootID != "" && item.team != "" {
+		path := "/users/" + user + "/teams/" + url.PathEscape(item.team) + "/threads/" + url.PathEscape(p.RootID)
+		err := c.request(ctx, http.MethodGet, path, nil, &state)
+		if !errors.Is(err, errNotFound) {
+			return state, err
 		}
-
-		return reminderView{Following: new(false)}, nil // Unfollowing can remove the server read state.
+		// Replies without a thread membership use the channel's read position.
+		state = reminderView{threadMissing: true, Following: new(false)}
 	}
 
+	path := "/channels/" + url.PathEscape(p.ChannelID) + "/members/" + user
+	err := c.request(ctx, http.MethodGet, path, nil, &state)
+	if state.threadMissing && errors.Is(err, errNotFound) {
+		err = nil // The post may also have been deleted. Check it individually.
+	}
 	return state, err
 }
 

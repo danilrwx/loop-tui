@@ -287,7 +287,7 @@ func (m *app) receiveReaction(result reactionResult) tea.Cmd {
 		return m.applyReaction(name, false)
 	}
 
-	if m.reactionClosing {
+	if m.reactionClosing || result.err == nil {
 		return m.closeReactionPicker()
 	}
 

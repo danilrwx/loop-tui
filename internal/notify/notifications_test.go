@@ -277,6 +277,7 @@ func TestDisablingChannelAlertsKeepsThreadSubscriptions(t *testing.T) {
 func TestThreadRemindersRespectReadAndFollowState(t *testing.T) {
 	for _, scenario := range []struct {
 		name, state string
+		channelRead int64
 		status      int
 		mentioned   bool
 		watched     bool
@@ -288,9 +289,12 @@ func TestThreadRemindersRespectReadAndFollowState(t *testing.T) {
 		{name: "unfollowed thread", state: `{"last_viewed_at":0,"is_following":false}`},
 		{name: "missing unfollowed thread", status: http.StatusNotFound},
 		{name: "missing mentioned thread", status: http.StatusNotFound, mentioned: true, keep: true},
+		{name: "missing watched thread read in channel", status: http.StatusNotFound, channelRead: 50, watched: true},
+		{name: "missing watched thread still unread in channel", status: http.StatusNotFound, channelRead: 49, watched: true, keep: true},
+		{name: "existing unread thread in read channel", state: `{"last_viewed_at":0,"is_following":true}`, channelRead: 50, watched: true, keep: true},
 		{name: "unfollowed mentioned thread", state: `{"last_viewed_at":0,"is_following":false}`, mentioned: true, keep: true},
 		{name: "unfollowed watched channel", state: `{"last_viewed_at":0,"is_following":false}`, watched: true, keep: true},
-		{name: "deleted reply", status: http.StatusNotFound, deleted: true},
+		{name: "deleted reply", status: http.StatusNotFound, deleted: true, mentioned: true},
 		{name: "server failure", status: http.StatusInternalServerError, keep: true},
 		{name: "omitted follow state", state: `{"last_viewed_at":0}`, keep: true},
 	} {
@@ -304,6 +308,12 @@ func TestThreadRemindersRespectReadAndFollowState(t *testing.T) {
 					}
 
 					_, _ = fmt.Fprint(w, scenario.state)
+				case "/api/v4/channels/chat/members/me":
+					if scenario.status != http.StatusNotFound {
+						t.Error("channel read position should only be used when the thread has no read state")
+					}
+
+					_, _ = fmt.Fprintf(w, `{"last_viewed_at":%d}`, scenario.channelRead)
 				case "/api/v4/posts/reply":
 					if scenario.deleted {
 						w.WriteHeader(http.StatusNotFound)

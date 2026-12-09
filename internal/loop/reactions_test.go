@@ -115,21 +115,24 @@ func TestReactionPickerTogglesOnlyOwnReaction(t *testing.T) {
 		t.Fatal("cancelled picker still accepts a reaction")
 	}
 
-	key("z")
-
 	for _, want := range []string{"↳ 👍 2  :ship_it: 1", "↳ 👍 1  :ship_it: 1"} {
+		key("z")
 		cmd := key("1")
 		if cmd == nil {
-			t.Fatal("picker should support another choice without reopening")
+			t.Fatal("picker should accept a quick reaction")
 		}
 
 		m.Update(cmd())
+		if m.reactionTarget.ID != "" {
+			t.Fatal("saving a quick reaction should close the picker")
+		}
 
 		if got := m.View(); !strings.Contains(got, want) {
 			t.Fatalf("expected %q under the reply: %q", want, got)
 		}
 	}
 
+	key("z")
 	first := key("7")
 	if first == nil || key("8") != nil || key("9") != nil {
 		t.Fatal("quick reactions should be queued behind the first")
@@ -172,8 +175,6 @@ func TestReactionPickerTogglesOnlyOwnReaction(t *testing.T) {
 		}
 	}
 
-	m.key(tea.KeyMsg{Type: tea.KeyEsc})
-
 	for i := 0; i < 8; i++ {
 		if first == nil {
 			t.Fatalf("queued reaction %d was lost", i+1)
@@ -183,7 +184,7 @@ func TestReactionPickerTogglesOnlyOwnReaction(t *testing.T) {
 	}
 
 	if m.reactionTarget.ID != "" || first == nil {
-		t.Fatal("Esc should close the picker and refresh history once queued reactions finish")
+		t.Fatal("the picker should close and refresh history once queued reactions finish")
 	}
 
 	for _, want := range []string{
@@ -225,7 +226,7 @@ func TestReactionPickerTogglesOnlyOwnReaction(t *testing.T) {
 		t.Fatalf("the suggestion must use the exact server emoji name: %q", got)
 	}
 
-	if len(m.reactionQueue) != 0 || strings.Contains(m.View(), "Enter :ship_it:") {
-		t.Fatal("already joined reactions should disappear from the suggestions")
+	if len(m.reactionQueue) != 0 || m.reactionTarget.ID != "" {
+		t.Fatal("joining a suggested reaction should close the picker")
 	}
 }
