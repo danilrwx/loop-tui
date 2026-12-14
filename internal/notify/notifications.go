@@ -443,9 +443,11 @@ func (m *daemon) checkReminders(now time.Time) command {
 
 			unfollowed := state.view.Following != nil && !*state.view.Following
 			check.done = state.view.LastViewed >= item.post.CreatedAt || unfollowed && check.stopOnUnfollow
+
 			check.err = state.err
 			if !check.done && check.err == nil && state.view.threadMissing {
 				var existing post
+
 				err := m.api.request(ctx, http.MethodGet, "/posts/"+url.PathEscape(item.post.ID), nil, &existing)
 				if errors.Is(err, errNotFound) {
 					check.done = true
@@ -464,8 +466,10 @@ func (c *client) reminderViewed(ctx context.Context, item reminder) (reminderVie
 	user := url.PathEscape(c.me.ID)
 
 	var state reminderView
+
 	if p.RootID != "" && item.team != "" {
 		path := "/users/" + user + "/teams/" + url.PathEscape(item.team) + "/threads/" + url.PathEscape(p.RootID)
+
 		err := c.request(ctx, http.MethodGet, path, nil, &state)
 		if !errors.Is(err, errNotFound) {
 			return state, err
@@ -475,10 +479,12 @@ func (c *client) reminderViewed(ctx context.Context, item reminder) (reminderVie
 	}
 
 	path := "/channels/" + url.PathEscape(p.ChannelID) + "/members/" + user
+
 	err := c.request(ctx, http.MethodGet, path, nil, &state)
 	if state.threadMissing && errors.Is(err, errNotFound) {
 		err = nil // The post may also have been deleted. Check it individually.
 	}
+
 	return state, err
 }
 

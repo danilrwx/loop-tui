@@ -290,6 +290,7 @@ func TestUnreadDiscussionBadgeAndAutomaticRefresh(t *testing.T) {
 
 	m.Update(channelsResult{items: []channel{{ID: "chat"}}})
 	m.receiveDiscussions(discussionsResult{items: []followedThread{{Post: post{ID: "old", ChannelID: "chat"}, Unread: 3}}})
+
 	if len(m.timeline.posts) != 0 {
 		t.Fatal("a discussion request started before the read snapshot restored an unread item")
 	}

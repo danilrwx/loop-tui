@@ -117,12 +117,14 @@ func TestReactionPickerTogglesOnlyOwnReaction(t *testing.T) {
 
 	for _, want := range []string{"↳ 👍 2  :ship_it: 1", "↳ 👍 1  :ship_it: 1"} {
 		key("z")
+
 		cmd := key("1")
 		if cmd == nil {
 			t.Fatal("picker should accept a quick reaction")
 		}
 
 		m.Update(cmd())
+
 		if m.reactionTarget.ID != "" {
 			t.Fatal("saving a quick reaction should close the picker")
 		}
@@ -133,6 +135,7 @@ func TestReactionPickerTogglesOnlyOwnReaction(t *testing.T) {
 	}
 
 	key("z")
+
 	first := key("7")
 	if first == nil || key("8") != nil || key("9") != nil {
 		t.Fatal("quick reactions should be queued behind the first")

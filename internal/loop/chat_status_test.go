@@ -173,11 +173,13 @@ func TestSidebarRefreshSyncsReadBoundariesFromAnotherClient(t *testing.T) {
 	}
 
 	m.showUnreadThreads()
+
 	if len(m.unreadChoices) != 1 {
 		t.Fatal("the unread picker should contain the thread before it is read")
 	}
 
 	readInWeb.Store(true)
+
 	refresh := m.loadChannels()
 	m.discussion.posts = append([]post{{ID: "new-reply", CreatedAt: 35}}, m.discussion.posts...)
 	m.Update(refresh())
@@ -190,6 +192,7 @@ func TestSidebarRefreshSyncsReadBoundariesFromAnotherClient(t *testing.T) {
 	m.root = "unfollowed"
 	m.discussion = conversation{posts: []post{{ID: "later-reply", CreatedAt: 35}}, readThrough: 15}
 	m.Update(m.loadChannels()())
+
 	if m.discussion.readThrough != 30 {
 		t.Fatal("a thread without its own unread state should use the channel's read position")
 	}

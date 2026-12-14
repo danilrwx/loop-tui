@@ -1023,10 +1023,12 @@ func (m *app) openThread(p post, reply bool) tea.Cmd {
 
 		m.discussion = conversation{}
 		signal := m.postThreadSignal(m.conversationChannel(true), p.ID)
+
 		m.discussion.tracksUnread = signal.root != ""
 		if signal.unread > 0 {
 			m.discussion.readThrough = signal.lastViewed
 		}
+
 		if p.CreatedAt != 0 {
 			m.discussion.posts = []post{p}
 		}

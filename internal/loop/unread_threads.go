@@ -112,6 +112,7 @@ func (m *app) refreshUnreadChoices() {
 	}
 
 	root := m.unreadChoices[m.unreadSelection].signal.root
+
 	m.unreadChoices = m.unreadThreadChoices()
 	if len(m.unreadChoices) == 0 {
 		m.unreadSelection = 0
